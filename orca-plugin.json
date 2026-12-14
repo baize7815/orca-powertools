@@ -1,0 +1,83 @@
+{
+  "manifestVersion": 2,
+  "id": "powertools",
+  "name": "Powertools",
+  "version": "0.1.0",
+  "description": "Token, cost and request dashboard for every agent Orca can read: Antigravity, Claude Code, Codex, pi and the rest of Orca's session index.",
+  "author": {
+    "name": "Misla"
+  },
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "powertools",
+        "title": "Powertools",
+        "icon": "bar-chart-3",
+        "entry": "panel/index.html"
+      }
+    ],
+    "events": [
+      {
+        "on": "agent.status.changed"
+      }
+    ],
+    "settings": [
+      {
+        "key": "extraClaudeFolders",
+        "title": "Extra Claude Code folders",
+        "description": "One folder per line, read along with ~/.claude. A folder that holds a projects directory, or a folder of .jsonl transcripts.",
+        "type": "string",
+        "multiline": true,
+        "default": "",
+        "placeholder": "~/backup/.claude"
+      },
+      {
+        "key": "extraCodexFolders",
+        "title": "Extra Codex folders",
+        "description": "One folder per line, read along with ~/.codex. A folder that holds a sessions directory, or a folder of rollout .jsonl transcripts.",
+        "type": "string",
+        "multiline": true,
+        "default": "",
+        "placeholder": "~/backup/.codex"
+      },
+      {
+        "key": "priceOverrides",
+        "title": "Price overrides",
+        "description": "One model per line: model=input,output,cacheRead,cacheWrite in USD per million tokens. Use it for models the bundled price list does not know.",
+        "type": "string",
+        "multiline": true,
+        "default": "",
+        "placeholder": "minimax-m4=0.3,1.2,0.03,0"
+      },
+      {
+        "key": "pricingMode",
+        "title": "Gemini pricing",
+        "description": "Promo uses a scheduled discount while it lasts; standard always bills the list price.",
+        "type": "string",
+        "default": "promo"
+      },
+      {
+        "key": "useOrcaIndex",
+        "title": "Include Orca's session index",
+        "description": "Adds session token totals for agents whose transcripts this plugin does not parse. They carry no model split and no cost.",
+        "type": "boolean",
+        "default": true
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "settings:own"
+    },
+    {
+      "kind": "agent:read"
+    }
+  ]
+}

@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<title>Powertools</title>
+<style>
+:root {
+  --bg: var(--orca-background, #111111);
+  --fg: var(--orca-foreground, #ececec);
+  --card: var(--orca-card, #181818);
+  --muted-fg: var(--orca-muted-foreground, #9a9a9a);
+  --muted: var(--orca-muted, #262626);
+  --border: var(--orca-border, #2a2a2a);
+  --primary: var(--orca-primary, #ececec);
+  --accent: var(--orca-accent, #262626);
+  --radius: var(--orca-radius, 10px);
+  --ok: #199e70;
+  --bad: #d95926;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+  --s5: #9b72d9; --s6: #d4609c; --s7: #7a8a99; --s8: #2aa5b5;
+  color-scheme: dark;
+}
+html.light {
+  --bg: var(--orca-background, #ffffff);
+  --fg: var(--orca-foreground, #141414);
+  --card: var(--orca-card, #fcfcfb);
+  --muted-fg: var(--orca-muted-foreground, #6b6b6b);
+  --muted: var(--orca-muted, #eeeeec);
+  --border: var(--orca-border, #e3e3e0);
+  --primary: var(--orca-primary, #141414);
+  --accent: var(--orca-accent, #f0f0ee);
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
+  --s5: #8455c9; --s6: #c44b8a; --s7: #66717d; --s8: #1f97a8;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
+button, select, textarea, input { font: inherit; color: inherit; }
+main { padding: 16px; display: flex; flex-direction: column; gap: 14px; max-width: 1180px; margin: 0 auto; }
+.muted { color: var(--muted-fg); }
+.num { font-variant-numeric: tabular-nums; }
+
+header.top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+.brand .logo { width: 22px; height: 22px; border-radius: 6px; background: var(--s1); display: grid; place-items: center; color: #fff; font-size: 12px; }
+.tabs { margin-left: auto; display: inline-flex; border: 1px solid var(--border); border-radius: 9px; padding: 2px; background: var(--card); }
+.tabs button { border: 0; background: transparent; padding: 5px 12px; border-radius: 7px; cursor: pointer; color: var(--muted-fg); }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--fg); }
+.icon-btn { border: 1px solid var(--border); background: var(--card); border-radius: 8px; width: 30px; height: 30px; cursor: pointer; }
+.icon-btn:disabled { opacity: .5; cursor: default; }
+
+.controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+select, textarea, input[type="text"] { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+textarea { width: 100%; min-height: 120px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+.range-note { color: var(--muted-fg); font-size: 12px; }
+.sources { display: flex; gap: 6px; flex-wrap: wrap; }
+.sources .tag { padding: 3px 9px; }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+.card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.card-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+.card-head .spacer { margin-left: auto; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; padding: 2px; background: var(--bg); }
+.seg button { border: 0; background: transparent; padding: 3px 10px; border-radius: 6px; cursor: pointer; color: var(--muted-fg); font-size: 12px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--fg); }
+
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.metric .label { color: var(--muted-fg); display: flex; justify-content: space-between; }
+.metric .value { font-size: 26px; font-weight: 600; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+.metric .detail { color: var(--muted-fg); font-size: 12px; }
+.metric svg { width: 100%; height: 34px; margin-top: 8px; display: block; }
+.ok { color: var(--ok); } .bad { color: var(--bad); }
+
+.heat { overflow-x: auto; }
+.heat-grid { display: grid; gap: 3px; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; grid-auto-columns: minmax(7px, 1fr); min-width: 430px; }
+.heat-cell { border-radius: 3px; min-width: 0; height: 12px; background: var(--muted); }
+.heat-axis { display: flex; justify-content: space-between; min-width: 430px; margin-top: 6px; font-size: 11px; color: var(--muted-fg); font-variant-numeric: tabular-nums; }
+
+.health { display: flex; flex-direction: column; gap: 8px; }
+.health-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 46px; align-items: center; gap: 10px; font-size: 12px; }
+.health-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.health-rail { display: grid; grid-template-columns: repeat(32, 1fr); gap: 3px; }
+.health-cell { height: 14px; border-radius: 3px; background: var(--muted); }
+
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.dist { display: flex; gap: 16px; align-items: center; }
+.donut { position: relative; width: 132px; aspect-ratio: 1; flex: none; }
+.donut svg { width: 100%; height: 100%; display: block; }
+.donut-total { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.donut-total strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+.donut-total span { font-size: 11px; color: var(--muted-fg); }
+.legend { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.legend-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 52px; gap: 8px; align-items: center; font-size: 12px; }
+.legend-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+
+.projects { display: flex; gap: 18px; align-items: flex-start; }
+.projects .rows { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.project-row { display: flex; flex-direction: column; gap: 5px; }
+.project-row .line { display: flex; align-items: baseline; gap: 10px; font-size: 12px; }
+.project-row .line .name { font-weight: 600; }
+.project-row .line .stats { margin-left: auto; color: var(--muted-fg); font-variant-numeric: tabular-nums; }
+.spark { display: grid; grid-template-columns: repeat(32, 1fr); gap: 2px; }
+.spark i { height: 7px; border-radius: 2px; background: var(--muted); display: block; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { color: var(--muted-fg); font-weight: 500; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr:last-child td { border-bottom: 0; }
+.tag { display: inline-block; padding: 1px 6px; border-radius: 999px; background: var(--muted); font-size: 11px; }
+
+.empty { color: var(--muted-fg); padding: 18px 0; text-align: center; }
+.notice { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: var(--card); }
+.notice.error { border-color: var(--bad); }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+button.primary { background: var(--primary); color: var(--bg); border: 0; border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+button.ghost { background: transparent; border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+ul.plain { margin: 0; padding-left: 18px; }
+ul.plain li { margin: 3px 0; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+<main id="app"><div class="empty">加载中…</div></main>
+<script>
+;(() => {
+'use strict'
+
+const host = window.orca
+const app = document.getElementById('app')
+
+const PRESETS = [
+  ['today', '今天'],
+  ['24h', '近 24 小时'],
+  ['7d', '近 7 天'],
+  ['30d', '近 30 天'],
+  ['90d', '近 90 天'],
+  ['365d', '近一年'],
+  ['all', '全部']
+]
+const TABS = [
+  ['overview', '概览'],
+  ['events', '请求事件'],
+  ['errors', '错误事件'],
+  ['settings', '设置']
+]
+const AGENT_LABELS = {
+  antigravity: 'Antigravity',
+  claude: 'Claude Code',
+  codex: 'Codex',
+  pi: 'pi'
+}
+const COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)']
+
+const state = {
+  tab: 'overview',
+  preset: '30d',
+  source: 'all',
+  heatMetric: 'tokens',
+  projectMetric: 'tokens',
+  distMetric: 'tokens',
+  loading: false,
+  error: '',
+  report: null,
+  meta: null,
+  priceMessage: ''
+}
+
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+))
+const agentLabel = (agent) => AGENT_LABELS[agent] || (String(agent).startsWith('index:') ? `${agent.slice(6)}（Orca 索引）` : agent)
+
+function compact(value) {
+  const n = Number(value) || 0
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`
+  if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M`
+  if (n >= 1e3) return `${(n / 1e3).toFixed(1)}K`
+  return String(Math.round(n))
+}
+function money(value) {
+  if (value == null || !Number.isFinite(Number(value))) return '—'
+  const n = Number(value)
+  if (n !== 0 && Math.abs(n) < 0.01) return '<$0.01'
+  return `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+function percent(value) {
+  return value == null || !Number.isFinite(Number(value)) ? '—' : `${Number(value).toFixed(1)}%`
+}
+function pad(n) { return String(n).padStart(2, '0') }
+function fmtDate(ms) {
+  const d = new Date(ms)
+  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}`
+}
+function fmtDateTime(ms) {
+  const d = new Date(ms)
+  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+function fmtDuration(ms) {
+  if (ms == null || !Number.isFinite(ms)) return '—'
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms)}ms`
+}
+function metricValue(cell, metric) {
+  if (metric === 'cost') return cell.cost || 0
+  if (metric === 'requests') return cell.requests || 0
+  return cell.tokens || 0
+}
+function metricLabel(metric) {
+  return metric === 'cost' ? '费用' : metric === 'requests' ? '请求' : 'Token'
+}
+
+/* ---------- pieces ---------- */
+
+function sparkline(values) {
+  const list = values.map((v) => Number(v) || 0)
+  const max = Math.max(1e-9, ...list)
+  const width = 200
+  const height = 34
+  const points = list.map((v, i) => {
+    const x = list.length > 1 ? (i / (list.length - 1)) * width : width / 2
+    const y = height - 2 - (v / max) * (height - 4)
+    return `${x.toFixed(1)},${y.toFixed(1)}`
+  }).join(' ')
+  return `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">
+    <polyline points="${points}" fill="none" stroke="var(--s1)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>`
+}
+
+function donut(entries, total, centerValue, centerLabel) {
+  const r = 78
+  const c = 2 * Math.PI * r
+  const slices = entries.filter((e) => e.value > 0)
+  let offset = 0
+  const arcs = slices.map((entry, index) => {
+    const length = total > 0 ? (entry.value / total) * c : 0
+    const gap = slices.length > 1 ? Math.min(3, length * 0.25) : 0
+    const dash = Math.max(0, length - gap)
+    const start = offset + gap / 2
+    offset += length
+    const tip = `${entry.label}: ${entry.display} (${total > 0 ? ((entry.value / total) * 100).toFixed(1) : '0'}%)`
+    return `<circle cx="100" cy="100" r="${r}" fill="none" stroke="${COLORS[index % COLORS.length]}" stroke-width="12"
+      stroke-dasharray="${dash.toFixed(2)} ${Math.max(0, c - dash).toFixed(2)}" stroke-dashoffset="${(-start).toFixed(2)}"
+      transform="rotate(-90 100 100)"><title>${esc(tip)}</title></circle>`
+  }).join('')
+  return `<div class="donut">
+    <svg viewBox="0 0 200 200" role="img" aria-label="${esc(centerLabel)}">
+      <circle cx="100" cy="100" r="${r}" fill="none" stroke="var(--muted)" stroke-width="12"/>
+      ${arcs}
+    </svg>
+    <div class="donut-total"><strong>${esc(centerValue)}</strong><span>${esc(centerLabel)}</span></div>
+  </div>`
+}
+
+function legend(entries, total) {
+  if (!entries.length) return '<div class="empty">此时间范围内暂无请求</div>'
+  return `<div class="legend">${entries.map((entry, index) => `
+    <div class="legend-row">
+      <span class="dot" style="background:${COLORS[index % COLORS.length]}"></span>
+      <span class="name" title="${esc(entry.label)}">${esc(entry.label)}</span>
+      <span class="num">${esc(entry.display)}</span>
+      <span class="num muted">${total > 0 ? ((entry.value / total) * 100).toFixed(1) : '0.0'}%</span>
+    </div>`).join('')}</div>`
+}
+
+function distributionEntries(models, metric) {
+  const rows = models
+    .map((model) => ({
+      label: model.id,
+      value: metric === 'cost' ? (Number.isFinite(model.cost) ? model.cost : 0) : model.tokens,
+      display: metric === 'cost' ? money(model.cost) : compact(model.tokens)
+    }))
+    .filter((row) => row.value > 0)
+    .sort((a, b) => b.value - a.value)
+  if (rows.length <= 6) return rows
+  const head = rows.slice(0, 5)
+  const rest = rows.slice(5)
+  head.push({
+    label: '其他',
+    value: rest.reduce((sum, row) => sum + row.value, 0),
+    display: metric === 'cost'
+      ? money(rest.reduce((sum, row) => sum + row.value, 0))
+      : compact(rest.reduce((sum, row) => sum + row.value, 0))
+  })
+  return head
+}
+
+/* ---------- tabs ---------- */
+
+function renderOverview(report) {
+  const t = report.totals
+  const points = report.points || []
+  const cards = `
+  <section class="metrics">
+    <div class="card metric">
+      <div class="label"><span>请求次数</span></div>
+      <div class="value">${compact(t.requests)}</div>
+      <div class="detail"><span class="ok">${t.success} 成功</span> · <span class="bad">${t.errors} 错误</span>${t.retryErrors ? ` · ${t.retryErrors} 重试错误` : ''}</div>
+      ${sparkline(points.map((p) => p.requests))}
+    </div>
+    <div class="card metric">
+      <div class="label"><span>累计 Token</span></div>
+      <div class="value">${compact(t.tokens)}</div>
+      <div class="detail">${compact(t.inputTokens)} 输入 / ${compact(t.outputTokens)} 输出 · 缓存命中 <span class="ok">${percent(t.cacheHitPercent)}</span></div>
+      ${sparkline(points.map((p) => p.tokens))}
+    </div>
+    <div class="card metric">
+      <div class="label"><span>费用</span></div>
+      <div class="value">${money(t.cost)}</div>
+      <div class="detail">单次均价 ${t.requests ? money(t.cost / t.requests) : '—'}${t.priced < t.requests ? ` · ${t.requests - t.priced} 次未定价` : ''}</div>
+      ${sparkline(points.map((p) => p.cost))}
+    </div>
+  </section>`
+
+  const cells = report.heat.cells
+  const values = cells.map((cell) => metricValue(cell, state.heatMetric))
+  const max = Math.max(1e-9, ...values)
+  const heatCells = cells.map((cell, index) => {
+    const value = values[index]
+    const opacity = value ? 0.2 + 0.8 * (Math.ceil((value / max) * 4) / 4) : 0
+    const label = state.heatMetric === 'cost' ? money(value) : state.heatMetric === 'requests' ? `${value} 次` : compact(value)
+    const tip = `${fmtDateTime(cell.start)} – ${fmtDateTime(cell.end)}: ${label}`
+    return `<span class="heat-cell" title="${esc(tip)}" style="${value ? `background:var(--s1);opacity:${opacity.toFixed(2)}` : ''}"></span>`
+  }).join('')
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+    const cell = cells[Math.min(cells.length - 1, Math.round(ratio * (cells.length - 1)))]
+    return fmtDate(cell.start)
+  })
+  const heat = `
+  <section class="card">
+    <div class="card-head"><h2>用量热力图</h2><span class="spacer"></span>
+      <div class="seg" data-role="heat-metric">
+        ${['tokens', 'requests', 'cost'].map((metric) => `<button data-metric="${metric}" aria-pressed="${state.heatMetric === metric}">${metricLabel(metric)}</button>`).join('')}
+      </div>
+    </div>
+    <div class="heat">
+      <div class="heat-grid">${heatCells}</div>
+      <div class="heat-axis">${ticks.map((tick) => `<span>${tick}</span>`).join('')}</div>
+    </div>
+  </section>`
+
+  const activeModels = report.models.filter((model) => model.requests).slice(0, 8)
+  const overallRate = t.success + t.errors ? Math.round((t.success / (t.success + t.errors)) * 100) : null
+  const health = `
+  <section class="card">
+    <div class="card-head"><h2>模型健康时间线</h2><span class="spacer"></span><span class="muted">${overallRate == null ? '—' : `${overallRate}% 成功`}</span></div>
+    <div class="health">
+      ${activeModels.length ? activeModels.map((model) => {
+        const rate = model.success + model.errors ? Math.round((model.success / (model.success + model.errors)) * 100) : null
+        const rail = Array.from({ length: 32 }, (_, index) => {
+          const bucket = model.health[index]
+          const good = bucket?.good || 0
+          const errors = bucket?.errors || 0
+          const recorded = bucket?.recorded || 0
+          const background = errors ? 'var(--bad)' : good ? 'var(--ok)' : recorded ? 'var(--s1)' : ''
+          const tip = `${good}/${good + errors} 成功${recorded ? ` + ${recorded} 已记录` : ''}${bucket?.retryErrorCount ? ` / ${bucket.retryErrorCount} 重试错误` : ''}` || '无请求'
+          return `<span class="health-cell" title="${esc(tip)}" style="${background ? `background:${background};opacity:${good && !errors ? 0.75 : 1}` : ''}"></span>`
+        }).join('')
+        return `<div class="health-row"><span class="name" title="${esc(model.id)}">${esc(model.id)}</span><div class="health-rail">${rail}</div><span class="num">${rate == null ? '—' : `${rate}%`}</span></div>`
+      }).join('') : '<div class="empty">此时间范围内暂无请求</div>'}
+    </div>
+  </section>`
+
+  const tokenEntries = distributionEntries(report.models, 'tokens')
+  const costEntries = distributionEntries(report.models, 'cost')
+  const tokenTotal = tokenEntries.reduce((sum, row) => sum + row.value, 0)
+  const costTotal = costEntries.reduce((sum, row) => sum + row.value, 0)
+  const distributions = `
+  <section class="split">
+    <div class="card">
+      <div class="card-head"><h2>Token 分布</h2></div>
+      <div class="dist">${donut(tokenEntries, tokenTotal, compact(tokenTotal), 'Token')}${legend(tokenEntries, tokenTotal)}</div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>费用分布</h2></div>
+      <div class="dist">${donut(costEntries, costTotal, money(costTotal), '费用 (USD)')}${legend(costEntries, costTotal)}</div>
+    </div>
+  </section>`
+
+  const projectValue = (project) => state.projectMetric === 'cost' ? (Number.isFinite(project.cost) ? project.cost : 0)
+    : state.projectMetric === 'requests' ? project.requests : project.tokens
+  const projectDisplay = (project) => state.projectMetric === 'cost' ? money(project.cost)
+    : state.projectMetric === 'requests' ? `${project.requests} 次` : compact(project.tokens)
+  const sortedProjects = report.projects.slice().sort((a, b) => projectValue(b) - projectValue(a))
+  const top = sortedProjects.slice(0, 6)
+  const rest = sortedProjects.slice(6)
+  const projectEntries = top.map((project) => ({
+    label: project.displayName || project.name || '未归属项目',
+    value: projectValue(project),
+    display: projectDisplay(project)
+  }))
+  if (rest.length) {
+    const value = rest.reduce((sum, project) => sum + projectValue(project), 0)
+    projectEntries.push({
+      label: '其他',
+      value,
+      display: state.projectMetric === 'cost' ? money(value) : state.projectMetric === 'requests' ? `${value} 次` : compact(value)
+    })
+  }
+  const projectTotal = projectEntries.reduce((sum, row) => sum + row.value, 0)
+  const projects = `
+  <section class="card">
+    <div class="card-head"><h2>项目用量统计</h2><span class="spacer"></span>
+      <div class="seg" data-role="project-metric">
+        ${['tokens', 'requests', 'cost'].map((metric) => `<button data-metric="${metric}" aria-pressed="${state.projectMetric === metric}">${metricLabel(metric)}</button>`).join('')}
+      </div>
+    </div>
+    <div class="projects">
+      ${donut(projectEntries, projectTotal, state.projectMetric === 'cost' ? money(projectTotal) : compact(projectTotal), metricLabel(state.projectMetric))}
+      <div class="rows">
+        ${top.length ? top.map((project, index) => {
+          const sparkMax = Math.max(1e-9, ...(project.spark || []))
+          const spark = (project.spark || []).map((value) => `<i style="${value ? `background:${COLORS[index % COLORS.length]};opacity:${(0.25 + 0.75 * (value / sparkMax)).toFixed(2)}` : ''}"></i>`).join('')
+          const share = projectTotal > 0 ? ((projectValue(project) / projectTotal) * 100).toFixed(1) : '0.0'
+          return `<div class="project-row">
+            <div class="line">
+              <span class="dot" style="background:${COLORS[index % COLORS.length]}"></span>
+              <span class="name" title="${esc(project.path || project.displayName)}">${esc(project.displayName || project.name || '未归属项目')}</span>
+              <span class="muted">${share}%</span>
+              <span class="stats">${projectDisplay(project)} · ${project.requests} 次</span>
+            </div>
+            <div class="spark">${spark}</div>
+          </div>`
+        }).join('') : '<div class="empty">此时间范围内暂无请求</div>'}
+      </div>
+    </div>
+  </section>`
+
+  const models = `
+  <section class="card">
+    <div class="card-head"><h2>模型数据</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>模型</th><th class="num">请求次数</th><th class="num">Token</th><th class="num">缓存命中</th>
+          <th class="num">费用</th><th class="num">平均首字</th><th class="num">平均速度</th><th class="num">峰值速度</th>
+        </tr></thead>
+        <tbody>
+          ${report.models.filter((model) => model.requests).map((model) => `
+            <tr>
+              <td>${esc(model.id)}</td>
+              <td class="num">${model.requests}</td>
+              <td class="num">${compact(model.tokens)}</td>
+              <td class="num">${percent(model.cacheHitPercent)}</td>
+              <td class="num">${money(model.cost)}</td>
+              <td class="num">${fmtDuration(model.avgTtftMs)}</td>
+              <td class="num">${model.avgTps == null ? '—' : `${model.avgTps.toFixed(1)} tok/s`}</td>
+              <td class="num">${model.peakTps == null ? '—' : `${model.peakTps.toFixed(1)} tok/s`}</td>
+            </tr>`).join('') || '<tr><td colspan="8" class="empty">此时间范围内暂无请求</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  </section>`
+
+  const unpriced = t.unpricedModels?.length
+    ? `<div class="notice">未定价的模型：${t.unpricedModels.map((row) => `${esc(row.model)}（${row.requests} 次）`).join('、')}。在「设置」里填价格覆盖后会计入费用。</div>`
+    : ''
+  const approximate = report.sources.some((source) => source.approximate)
+    ? '<div class="notice">带「Orca 索引」的来源只有会话级 Token 总量，没有模型拆分和费用。</div>'
+    : ''
+
+  return cards + heat + health + distributions + projects + models + unpriced + approximate
+}
+
+function eventRows(events) {
+  if (!events.length) return '<tr><td colspan="8" class="empty">暂无记录</td></tr>'
+  return events.map((event) => `
+    <tr>
+      <td class="num">${fmtDateTime(event.timestampMs)}</td>
+      <td><span class="tag">${esc(agentLabel(event.agent))}</span></td>
+      <td title="${esc(event.modelFull)}">${esc(event.model)}</td>
+      <td title="${esc(event.projectPath)}">${esc(event.project || '—')}</td>
+      <td class="num">${compact(event.tokens)}</td>
+      <td class="num">${money(event.costUsd)}</td>
+      <td class="num">${event.tps == null ? '—' : `${event.tps.toFixed(1)} tok/s`}</td>
+      <td class="${event.status === 'error' ? 'bad' : 'ok'}">${event.status === 'error' ? '错误' : '成功'}</td>
+    </tr>`).join('')
+}
+
+function renderEvents(report, errorsOnly) {
+  const events = errorsOnly ? report.errors : report.events
+  return `
+  <section class="card">
+    <div class="card-head"><h2>${errorsOnly ? '错误事件' : '请求事件'}</h2><span class="spacer"></span>
+      <span class="muted">${events.length}${report.eventsTruncated && !errorsOnly ? '+' : ''} 条${errorsOnly ? '' : '（按时间倒序，最多 200 条）'}</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th class="num">时间</th><th>来源</th><th>模型</th><th>项目</th>
+          <th class="num">Token</th><th class="num">费用</th><th class="num">速度</th><th>状态</th>
+        </tr></thead>
+        <tbody>${eventRows(events)}</tbody>
+      </table>
+    </div>
+  </section>`
+}
+
+function renderSettings(meta, report) {
+  const sources = (meta?.sources || []).map((source) => `
+    <li><code>${esc(source.id)}</code> — ${source.files} 个文件/记录${source.error ? ` · <span class="bad">${esc(source.error)}</span>` : ''}</li>`).join('')
+  const unpriced = (report?.totals?.unpricedModels || []).map((row) => `${row.model}（${row.requests} 次）`)
+  return `
+  <section class="card stack">
+    <div class="card-head"><h2>数据来源</h2><span class="spacer"></span><span class="muted">上次扫描 ${meta ? fmtDateTime(meta.scannedAt) : '—'} · ${meta?.scanMs ?? 0}ms · ${meta?.records ?? 0} 条记录</span></div>
+    <ul class="plain">${sources || '<li>没有找到任何来源</li>'}</ul>
+    <div class="row">
+      <button class="ghost" data-action="refresh">重新扫描</button>
+      <button class="ghost" data-action="refresh-prices">刷新官方价格</button>
+      <span class="muted">${state.priceMessage || (meta?.pricing ? `价格表：${meta.pricing.status === 'live' ? '在线' : '内置快照'}（${meta.pricing.checkedAt || '未知日期'}）` : '')}</span>
+    </div>
+  </section>
+  <section class="card stack">
+    <div class="card-head"><h2>价格覆盖</h2></div>
+    <p class="muted">每行一个模型：<code>模型=输入,输出,缓存读,缓存写</code>，单位是每百万 Token 的美元价格。留空则用内置价格表。</p>
+    <textarea id="price-overrides" spellcheck="false" placeholder="minimax-m4=0.3,1.2,0.03,0">${esc(state.priceOverrides ?? '')}</textarea>
+    <div class="row">
+      <button class="primary" data-action="save-prices">保存</button>
+      <span class="muted">${unpriced.length ? `当前未定价：${esc(unpriced.join('；'))}` : '当前所有模型都有价格'}</span>
+    </div>
+  </section>
+  <section class="card stack">
+    <div class="card-head"><h2>其他设置</h2></div>
+    <p class="muted">额外的 Claude Code / Codex 目录、是否包含 Orca 会话索引等，在 Orca 的「设置 → 插件」里改。</p>
+  </section>`
+}
+
+/* ---------- render ---------- */
+
+function render() {
+  if (!host) {
+    app.innerHTML = '<div class="notice error">这个页面需要在 Orca 的插件面板里打开。</div>'
+    return
+  }
+  const report = state.report
+  const meta = state.meta
+  const agentOptions = [['all', '全部来源'], ...(meta?.agents || []).map((agent) => [agent.id, agentLabel(agent.id)])]
+  const rangeNote = report
+    ? `${fmtDateTime(report.range.start)} – ${fmtDateTime(report.range.end)}`
+    : ''
+  let body = ''
+  if (state.error) body = `<div class="notice error">${esc(state.error)}</div>`
+  else if (!report) body = '<div class="empty">加载中…</div>'
+  else if (state.tab === 'overview') body = renderOverview(report)
+  else if (state.tab === 'events') body = renderEvents(report, false)
+  else if (state.tab === 'errors') body = renderEvents(report, true)
+  else body = renderSettings(meta, report)
+
+  app.innerHTML = `
+  <header class="top">
+    <div class="brand"><span class="logo">⚡</span><span>Powertools</span></div>
+    <div class="tabs" role="tablist">
+      ${TABS.map(([id, label]) => `<button role="tab" data-tab="${id}" aria-selected="${state.tab === id}">${label}</button>`).join('')}
+    </div>
+    <button class="icon-btn" data-action="refresh" title="重新扫描" ${state.loading ? 'disabled' : ''}>⟳</button>
+  </header>
+  <div class="controls">
+    <select data-role="preset" aria-label="时间范围">
+      ${PRESETS.map(([id, label]) => `<option value="${id}" ${state.preset === id ? 'selected' : ''}>${label}</option>`).join('')}
+    </select>
+    <select data-role="source" aria-label="来源">
+      ${agentOptions.map(([id, label]) => `<option value="${esc(id)}" ${state.source === id ? 'selected' : ''}>${esc(label)}</option>`).join('')}
+    </select>
+    <span class="range-note">${state.loading ? '扫描中…' : esc(rangeNote)}</span>
+  </div>
+  <div class="sources">${(report?.sources || []).map((source) => `
+    <span class="tag">${esc(agentLabel(source.id))} · ${source.requests} 次 · ${compact(source.tokens)} tokens${source.priced ? ` · ${money(source.cost)}` : ''}</span>`).join('')}
+  </div>
+  ${body}`
+}
+
+async function load({ force = false } = {}) {
+  state.loading = true
+  state.error = ''
+  render()
+  try {
+    const answer = await host.plugin.request(force ? 'usage.refresh' : 'usage.query', {
+      preset: state.preset,
+      source: state.source
+    }, { timeoutMs: 120000 })
+    state.report = answer.report
+    state.meta = answer.meta
+  } catch (error) {
+    state.error = `读取用量失败：${error?.message || error}`
+  } finally {
+    state.loading = false
+    render()
+  }
+}
+
+async function loadSettings() {
+  try {
+    const settings = await host.settings.get()
+    state.priceOverrides = typeof settings.priceOverrides === 'string' ? settings.priceOverrides : ''
+  } catch { state.priceOverrides = '' }
+}
+
+let staleTimer = 0
+function onStale() {
+  clearTimeout(staleTimer)
+  staleTimer = setTimeout(() => { if (!state.loading) load() }, 4000)
+}
+
+app.addEventListener('click', async (event) => {
+  const target = event.target.closest('button')
+  if (!target) return
+  if (target.dataset.tab) {
+    state.tab = target.dataset.tab
+    if (state.tab === 'settings' && state.priceOverrides === undefined) await loadSettings()
+    render()
+    return
+  }
+  const seg = target.closest('.seg')
+  if (seg) {
+    const metric = target.dataset.metric
+    if (seg.dataset.role === 'heat-metric') state.heatMetric = metric
+    if (seg.dataset.role === 'project-metric') state.projectMetric = metric
+    render()
+    return
+  }
+  const action = target.dataset.action
+  if (action === 'refresh') {
+    await load({ force: true })
+  } else if (action === 'refresh-prices') {
+    state.priceMessage = '正在刷新…'
+    render()
+    try {
+      const answer = await host.plugin.request('prices.refresh', {}, { timeoutMs: 60000 })
+      state.priceMessage = answer.ok ? '官方价格已刷新，重新扫描后生效。' : `刷新失败：${answer.error}`
+    } catch (error) {
+      state.priceMessage = `刷新失败：${error?.message || error}`
+    }
+    render()
+  } else if (action === 'save-prices') {
+    const textarea = document.getElementById('price-overrides')
+    const value = textarea ? textarea.value : ''
+    try {
+      await host.settings.set('priceOverrides', value)
+      state.priceOverrides = value
+      state.priceMessage = '已保存，重新扫描后生效。'
+      await load({ force: true })
+    } catch (error) {
+      state.priceMessage = `保存失败：${error?.message || error}`
+      render()
+    }
+  }
+})
+
+app.addEventListener('change', (event) => {
+  const role = event.target.dataset?.role
+  if (role === 'preset') {
+    state.preset = event.target.value
+    load()
+  } else if (role === 'source') {
+    state.source = event.target.value
+    load()
+  }
+})
+
+try { host?.plugin?.on?.('usage.stale', onStale) } catch { /* older host */ }
+render()
+load()
+})()
+</script>
+</body>
+</html>
